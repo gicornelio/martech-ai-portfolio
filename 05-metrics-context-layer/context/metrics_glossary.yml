@@ -1,0 +1,37 @@
+# Metrics glossary: what each number means, where it comes from, and what to watch.
+
+metrics:
+
+  - name: traffic
+    definition: Distinct users per day (user-days) with a session start on a consumer landing page.
+    grain: user x day
+    source_of_truth: web analytics export (warehouse model), not the GA4 interface
+    rules:
+      - A user with three sessions in one day counts once.
+      - Excludes partner, corporate and help/login pages, and in-app webviews.
+      - The day's channel is the first classified session of that day.
+    watch_out: Bot-likely traffic inflates it (see project 01); report the clean number during spikes.
+
+  - name: conversions
+    definition: User-days with a subscription start (subscription_start_client for web reporting).
+    grain: user x day
+    source_of_truth: warehouse model on GA4 data for channel analysis; backend (subscription_start_server) for totals
+    watch_out: Purchases with no session that day can't be credited to a channel; report them as their own line.
+
+  - name: cvr
+    definition: conversions / traffic, on the same population and dates.
+    watch_out: Never divide a server-side count (web + app) by web traffic.
+
+  - name: new_subscriptions
+    definition: Count of subscription_start_server events.
+    grain: subscription
+    source_of_truth: backend
+    rules:
+      - Excludes reactivations.
+
+  - name: platform_reported_conversions
+    definition: Conversions as reported inside an ad platform (Meta, TikTok, Google Ads).
+    source_of_truth: the platform itself, for that platform's optimization only
+    watch_out:
+      - Uses the platform's own attribution window and model.
+      - Each platform claims credit for the same customer; never add them up.

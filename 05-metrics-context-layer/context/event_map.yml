@@ -1,0 +1,71 @@
+# Event map: one business event, many names.
+# Ad platforms and analytics tools don't share a naming convention: some get
+# default events, others custom ones, and client-side and server-side versions of
+# the same moment carry different names. Without this map, an AI tool (or a new
+# analyst) will compare the wrong numbers with confidence.
+#
+# Example company: a subscription app with web and mobile signup (names are generic).
+
+events:
+
+  - id: subscription_start_client
+    business_meaning: A new customer completed signup checkout on the web (payment method confirmed).
+    side: client            # fires in the browser through the tag manager
+    platforms: [web]        # NOT the app
+    fires_on:
+      - every signup checkout page: free trial, paid trial, full price, discounted full price, corporate
+      - only after the payment method is confirmed
+    does_not_fire_on:
+      - reactivation checkout (returning customers): see reactivation
+    names:
+      ga4: purchase
+      meta: [Purchase, StartTrial]
+      tiktok: Subscribe
+      google_ads: "Signup (web)"
+      affiliate_network: sale
+    caveats:
+      - Lost to ad blockers and declined consent; always lower than server-side.
+      - GA4 calls it "purchase" even when it is a free trial.
+
+  - id: subscription_start_server
+    business_meaning: Same moment as subscription_start_client, recorded by the backend.
+    side: server            # sent from the CDP, not the browser
+    platforms: [web, app]
+    fires_on:
+      - payment method confirmed, on web and in the app
+    names:
+      ga4: subscription_server
+      meta: [Subscribe, StartTrial, Purchase]
+      tiktok: [Subscribe, CompleteRegistration]
+      google_ads: "Signup (server)"
+    caveats:
+      - Source of truth for counting new subscriptions (web + app, not affected by ad blockers).
+      - Meta receives this AND the client-side event: they must share an event_id to be deduplicated.
+
+  - id: checkout_start
+    business_meaning: The visitor clicked the CTA on a signup checkout page. Intent, not a conversion.
+    side: client
+    platforms: [web]
+    fires_on:
+      - click on the checkout CTA, on the same pages as subscription_start_client
+    names:
+      ga4: subscribe_web            # legacy name: this is NOT a subscription
+      meta: InitiateCheckout
+      tiktok: InitiateCheckout      # an older tag still sends AddPaymentInfo
+      google_ads: "Checkout start"
+    caveats:
+      - The GA4 name looks like a conversion. Never count it as one.
+
+  - id: reactivation
+    business_meaning: A former customer restarted their subscription (payment confirmed on the reactivation page).
+    side: client
+    platforms: [web]
+    fires_on:
+      - reactivation page, after payment confirmation
+    names:
+      ga4: reactivation
+      meta: Reactivation
+      tiktok: Reactivation
+      google_ads: Reactivation
+    caveats:
+      - Not a new customer. Keep it out of acquisition counts, CAC and new-customer CVR.
